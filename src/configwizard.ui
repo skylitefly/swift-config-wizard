@@ -1,0 +1,503 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>CConfigWizard</class>
+ <widget class="QWizard" name="CConfigWizard">
+  <property name="windowModality">
+   <enum>Qt::WindowModality::ApplicationModal</enum>
+  </property>
+  <property name="geometry">
+   <rect>
+    <x>0</x>
+    <y>0</y>
+    <width>700</width>
+    <height>600</height>
+   </rect>
+  </property>
+  <property name="minimumSize">
+   <size>
+    <width>700</width>
+    <height>600</height>
+   </size>
+  </property>
+  <property name="windowTitle">
+   <string>swift Configurator</string>
+  </property>
+  <property name="modal">
+   <bool>true</bool>
+  </property>
+  <property name="wizardStyle">
+   <enum>QWizard::WizardStyle::ClassicStyle</enum>
+  </property>
+  <property name="options">
+   <set>QWizard::WizardOption::NoCancelButton</set>
+  </property>
+  <widget class="QWizardPage" name="wp_Welcome">
+   <property name="title">
+    <string>Welcome</string>
+   </property>
+   <property name="subTitle">
+    <string>This wizard will guide you through configuring your existing swift installation.</string>
+   </property>
+   <layout class="QVBoxLayout" name="vl_Welcome">
+    <property name="leftMargin">
+     <number>24</number>
+    </property>
+    <property name="topMargin">
+     <number>24</number>
+    </property>
+    <property name="rightMargin">
+     <number>24</number>
+    </property>
+    <property name="bottomMargin">
+     <number>24</number>
+    </property>
+    <item>
+     <widget class="QLabel" name="lb_Welcome">
+      <property name="text">
+       <string>Set up your flight network, simulator, model matching, and hotkeys in a few steps.</string>
+      </property>
+      <property name="wordWrap">
+       <bool>true</bool>
+      </property>
+     </widget>
+    </item>
+    <item>
+     <spacer name="vs_Welcome">
+      <property name="orientation">
+       <enum>Qt::Orientation::Vertical</enum>
+      </property>
+      <property name="sizeHint" stdset="0">
+       <size>
+        <width>20</width>
+        <height>40</height>
+       </size>
+      </property>
+     </spacer>
+    </item>
+   </layout>
+  </widget>
+  <widget class="swift::gui::components::CInitialDataLoadWizardPage" name="wp_DataLoad">
+   <property name="title">
+    <string>Data loading</string>
+   </property>
+   <property name="subTitle">
+    <string>Loading data in the background — you can continue to the next step</string>
+   </property>
+   <layout class="QVBoxLayout" name="vl_DataLoad">
+    <property name="leftMargin">
+     <number>4</number>
+    </property>
+    <property name="topMargin">
+     <number>4</number>
+    </property>
+    <property name="rightMargin">
+     <number>4</number>
+    </property>
+    <property name="bottomMargin">
+     <number>4</number>
+    </property>
+    <item>
+     <widget class="swift::gui::components::CInitialDataLoadComponent" name="comp_DataLoad">
+      <property name="minimumSize">
+       <size>
+        <width>0</width>
+        <height>150</height>
+       </size>
+      </property>
+     </widget>
+    </item>
+   </layout>
+  </widget>
+  <widget class="swift::gui::components::CCopyModelsFromOtherSwiftVersionsWizardPage" name="wp_CopyModels">
+   <property name="title">
+    <string>Import models</string>
+   </property>
+   <property name="subTitle">
+    <string>Import your model set or model cache from a previous version.</string>
+   </property>
+   <layout class="QVBoxLayout" name="vl_CopyModels">
+    <property name="leftMargin">
+     <number>4</number>
+    </property>
+    <property name="topMargin">
+     <number>4</number>
+    </property>
+    <property name="rightMargin">
+     <number>4</number>
+    </property>
+    <property name="bottomMargin">
+     <number>4</number>
+    </property>
+    <item>
+     <widget class="swift::gui::components::CCopyModelsFromOtherSwiftVersionsComponent" name="comp_CopyModels"/>
+    </item>
+   </layout>
+  </widget>
+  <widget class="swiftcfg::pages::CCopySettingsAndCachesWizardPage" name="wp_CopySettingsAndCaches">
+   <property name="title">
+    <string>Import settings</string>
+   </property>
+   <property name="subTitle">
+    <string>Import settings from a previous version (optional)</string>
+   </property>
+   <layout class="QVBoxLayout" name="vl_CopySettingsAndCache">
+    <property name="leftMargin">
+     <number>4</number>
+    </property>
+    <property name="topMargin">
+     <number>4</number>
+    </property>
+    <property name="rightMargin">
+     <number>4</number>
+    </property>
+    <property name="bottomMargin">
+     <number>4</number>
+    </property>
+    <item>
+     <widget class="QScrollArea" name="sa_CopySettingsAndCache">
+      <property name="widgetResizable">
+       <bool>true</bool>
+      </property>
+      <widget class="QWidget" name="wi_CopySettingsAndCache">
+       <property name="minimumSize">
+        <size>
+         <width>0</width>
+         <height>468</height>
+        </size>
+       </property>
+       <property name="geometry">
+        <rect>
+         <x>0</x>
+         <y>0</y>
+         <width>668</width>
+         <height>468</height>
+        </rect>
+       </property>
+       <layout class="QVBoxLayout" name="vl_CopySettingsAndCacheWidget">
+        <property name="leftMargin">
+         <number>0</number>
+        </property>
+        <property name="topMargin">
+         <number>0</number>
+        </property>
+        <property name="rightMargin">
+         <number>0</number>
+        </property>
+        <property name="bottomMargin">
+         <number>0</number>
+        </property>
+        <item>
+         <widget class="swiftcfg::pages::CCopySettingsAndCachesComponent" name="comp_CopySettingsAndCachesComponent"/>
+        </item>
+       </layout>
+      </widget>
+     </widget>
+    </item>
+   </layout>
+  </widget>
+  <widget class="swiftcfg::pages::CServersPage" name="wp_Servers"/>
+  <widget class="swiftcfg::pages::CConfigSimulatorWizardPage" name="wp_Simulator">
+   <property name="title">
+    <string>Select simulators</string>
+   </property>
+   <property name="subTitle">
+    <string>Which simulator(s) do you use?</string>
+   </property>
+   <layout class="QVBoxLayout" name="vl_SimulatorSetup">
+    <property name="leftMargin">
+     <number>4</number>
+    </property>
+    <property name="topMargin">
+     <number>4</number>
+    </property>
+    <property name="rightMargin">
+     <number>4</number>
+    </property>
+    <property name="bottomMargin">
+     <number>4</number>
+    </property>
+    <item>
+     <widget class="swiftcfg::pages::CConfigSimulatorComponent" name="comp_Simulator">
+      <property name="minimumSize">
+       <size>
+        <width>0</width>
+        <height>125</height>
+       </size>
+      </property>
+     </widget>
+    </item>
+   </layout>
+  </widget>
+  <widget class="swiftcfg::pages::CConfigSimulatorSetupWizardPage" name="wp_SimulatorSetup">
+   <property name="title">
+    <string>Simulator setup</string>
+   </property>
+   <property name="subTitle">
+    <string>Configure paths for each of your selected simulators. In most cases the defaults are correct.</string>
+   </property>
+   <layout class="QVBoxLayout" name="vl_SimulatorSetup2">
+    <property name="leftMargin">
+     <number>4</number>
+    </property>
+    <property name="topMargin">
+     <number>4</number>
+    </property>
+    <property name="rightMargin">
+     <number>4</number>
+    </property>
+    <property name="bottomMargin">
+     <number>4</number>
+    </property>
+    <item>
+     <widget class="swiftcfg::pages::CConfigSimulatorSetupComponent" name="comp_SimulatorSetup">
+      <property name="minimumSize">
+       <size>
+        <width>0</width>
+        <height>125</height>
+       </size>
+      </property>
+     </widget>
+    </item>
+   </layout>
+  </widget>
+  <widget class="swiftcfg::pages::CFirstModelSetWizardPage" name="wp_FirstModelSet">
+   <property name="title">
+    <string>Aircraft models</string>
+   </property>
+   <property name="subTitle">
+    <string>Tell swift which aircraft models you have installed. You can skip this and do it later from the main window.</string>
+   </property>
+   <layout class="QVBoxLayout" name="vl_FirstModelSet">
+    <item>
+     <widget class="swiftcfg::pages::CFirstModelSetComponent" name="comp_FirstModelSet">
+      <property name="minimumSize">
+       <size>
+        <width>0</width>
+        <height>175</height>
+       </size>
+      </property>
+     </widget>
+    </item>
+   </layout>
+  </widget>
+  <widget class="swift::gui::components::CInstallSimulatorSpecificWizardPage" name="wp_SimulatorSpecific">
+   <property name="title">
+    <string>Install simulator plugin</string>
+   </property>
+   <property name="subTitle">
+    <string>X-Plane users: install xswiftbus into your X-Plane folder. FSX/P3D users: install the terrain probe if prompted.</string>
+   </property>
+   <layout class="QVBoxLayout" name="vl_SimulatorSpecific">
+    <item>
+     <widget class="QToolBox" name="tb_SimulatorSpecific">
+      <property name="currentIndex">
+       <number>0</number>
+      </property>
+      <widget class="QWidget" name="pg_InstallFsxTerrainProbe">
+       <property name="geometry">
+        <rect>
+         <x>0</x>
+         <y>0</y>
+         <width>656</width>
+         <height>369</height>
+        </rect>
+       </property>
+       <attribute name="label">
+        <string extracomment="FSX/P3D: Needed with the x86 legacy 32bit SimConnect">Install FSX terrain probe</string>
+       </attribute>
+       <layout class="QVBoxLayout" name="vl_P3DFsx">
+        <item alignment="Qt::AlignmentFlag::AlignTop">
+         <widget class="swift::gui::components::CInstallFsxTerrainProbeComponent" name="comp_InstallFsxTerrainProbe">
+          <property name="minimumSize">
+           <size>
+            <width>0</width>
+            <height>50</height>
+           </size>
+          </property>
+         </widget>
+        </item>
+       </layout>
+      </widget>
+      <widget class="QWidget" name="pg_InstallXSwiftBus">
+       <property name="geometry">
+        <rect>
+         <x>0</x>
+         <y>0</y>
+         <width>656</width>
+         <height>369</height>
+        </rect>
+       </property>
+       <attribute name="label">
+        <string extracomment="Install the xswiftbus component">XPlane: Install xswiftbus</string>
+       </attribute>
+       <layout class="QVBoxLayout" name="vl_XPlane">
+        <item alignment="Qt::AlignmentFlag::AlignTop">
+         <widget class="swift::gui::components::CInstallXSwiftBusComponent" name="comp_InstallXSwiftBus">
+          <property name="minimumSize">
+           <size>
+            <width>0</width>
+            <height>50</height>
+           </size>
+          </property>
+         </widget>
+        </item>
+       </layout>
+      </widget>
+     </widget>
+    </item>
+   </layout>
+  </widget>
+  <widget class="swift::gui::components::CConfigHotkeyWizardPage" name="wp_Hotkeys">
+   <property name="title">
+    <string>Hotkey bindings</string>
+   </property>
+   <property name="subTitle">
+    <string>Assign keys or buttons for swift actions such as push-to-talk. Press &quot;Add&quot; and then press the key you want to use.</string>
+   </property>
+   <layout class="QVBoxLayout" name="vl_Hotkeys">
+    <property name="leftMargin">
+     <number>4</number>
+    </property>
+    <property name="topMargin">
+     <number>4</number>
+    </property>
+    <property name="rightMargin">
+     <number>4</number>
+    </property>
+    <property name="bottomMargin">
+     <number>4</number>
+    </property>
+    <item>
+     <widget class="QGroupBox" name="gb_Hotkeys">
+      <property name="minimumSize">
+       <size>
+        <width>0</width>
+        <height>200</height>
+       </size>
+      </property>
+      <property name="title">
+       <string>Hotkeys</string>
+      </property>
+      <layout class="QVBoxLayout" name="vl_GroupBoxHotkey">
+       <item>
+        <widget class="swift::gui::components::CSettingsHotkeyComponent" name="comp_Hotkeys"/>
+       </item>
+      </layout>
+     </widget>
+    </item>
+   </layout>
+  </widget>
+ </widget>
+ <customwidgets>
+  <customwidget>
+   <class>swiftcfg::pages::CServersPage</class>
+   <extends>QWizardPage</extends>
+   <header>pages/serverspage.h</header>
+   <container>1</container>
+  </customwidget>
+  <customwidget>
+   <class>swiftcfg::pages::CFirstModelSetComponent</class>
+   <extends>QFrame</extends>
+   <header>pages/firstmodelsetcomponent.h</header>
+   <container>1</container>
+  </customwidget>
+  <customwidget>
+   <class>swiftcfg::pages::CFirstModelSetWizardPage</class>
+   <extends>QWizardPage</extends>
+   <header>pages/firstmodelsetcomponent.h</header>
+   <container>1</container>
+  </customwidget>
+  <customwidget>
+   <class>swiftcfg::pages::CConfigSimulatorComponent</class>
+   <extends>QFrame</extends>
+   <header>pages/configsimulatorcomponent.h</header>
+   <container>1</container>
+  </customwidget>
+  <customwidget>
+   <class>swiftcfg::pages::CConfigSimulatorWizardPage</class>
+   <extends>QWizardPage</extends>
+   <header>pages/configsimulatorcomponent.h</header>
+   <container>1</container>
+  </customwidget>
+  <customwidget>
+   <class>swiftcfg::pages::CConfigSimulatorSetupComponent</class>
+   <extends>QFrame</extends>
+   <header>pages/configsimulatorsetupcomponent.h</header>
+   <container>1</container>
+  </customwidget>
+  <customwidget>
+   <class>swiftcfg::pages::CConfigSimulatorSetupWizardPage</class>
+   <extends>QWizardPage</extends>
+   <header>pages/configsimulatorsetupcomponent.h</header>
+   <container>1</container>
+  </customwidget>
+  <customwidget>
+   <class>swiftcfg::pages::CCopySettingsAndCachesComponent</class>
+   <extends>QFrame</extends>
+   <header>pages/copysettingsandcachescomponent.h</header>
+   <container>1</container>
+  </customwidget>
+  <customwidget>
+   <class>swiftcfg::pages::CCopySettingsAndCachesWizardPage</class>
+   <extends>QWizardPage</extends>
+   <header>pages/copysettingsandcachescomponent.h</header>
+   <container>1</container>
+  </customwidget>
+  <customwidget>
+   <class>swift::gui::components::CInitialDataLoadWizardPage</class>
+   <extends>QWizardPage</extends>
+   <header>gui/components/initialdataloadcomponent.h</header>
+   <container>1</container>
+  </customwidget>
+  <customwidget>
+   <class>swift::gui::components::CInitialDataLoadComponent</class>
+   <extends>QFrame</extends>
+   <header>gui/components/initialdataloadcomponent.h</header>
+   <container>1</container>
+  </customwidget>
+  <customwidget>
+   <class>swift::gui::components::CSettingsHotkeyComponent</class>
+   <extends>QFrame</extends>
+   <header>gui/components/settingshotkeycomponent.h</header>
+   <container>1</container>
+  </customwidget>
+  <customwidget>
+   <class>swift::gui::components::CConfigHotkeyWizardPage</class>
+   <extends>QWizardPage</extends>
+   <header>gui/components/settingshotkeycomponent.h</header>
+   <container>1</container>
+  </customwidget>
+  <customwidget>
+   <class>swift::gui::components::CInstallXSwiftBusComponent</class>
+   <extends>QFrame</extends>
+   <header>gui/components/installxswiftbuscomponent.h</header>
+   <container>1</container>
+  </customwidget>
+  <customwidget>
+   <class>swift::gui::components::CCopyModelsFromOtherSwiftVersionsWizardPage</class>
+   <extends>QWizardPage</extends>
+   <header>gui/components/copymodelsfromotherswiftversionscomponent.h</header>
+   <container>1</container>
+  </customwidget>
+  <customwidget>
+   <class>swift::gui::components::CCopyModelsFromOtherSwiftVersionsComponent</class>
+   <extends>QFrame</extends>
+   <header>gui/components/copymodelsfromotherswiftversionscomponent.h</header>
+   <container>1</container>
+  </customwidget>
+  <customwidget>
+   <class>swift::gui::components::CInstallSimulatorSpecificWizardPage</class>
+   <extends>QWizardPage</extends>
+   <header>gui/components/installsimulatorspecificwizardpage.h</header>
+   <container>1</container>
+  </customwidget>
+  <customwidget>
+   <class>swift::gui::components::CInstallFsxTerrainProbeComponent</class>
+   <extends>QFrame</extends>
+   <header>gui/components/installfsxterrainprobecomponent.h</header>
+   <container>1</container>
+  </customwidget>
+ </customwidgets>
+ <resources/>
+ <connections/>
+</ui>

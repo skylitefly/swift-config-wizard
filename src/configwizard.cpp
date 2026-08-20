@@ -1,0 +1,145 @@
+// SPDX-FileCopyrightText: Copyright (C) swift-config-wizard Contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#include "configwizard.h"
+
+#include <QPointer>
+#include <QTimer>
+
+#include "ui_configwizard.h"
+
+#include "gui/guiapplication.h"
+#include "gui/guiutility.h"
+#include "misc/applicationinfolist.h"
+#include "misc/math/mathutils.h"
+#include "misc/simulation/simulatorplugininfo.h"
+
+using namespace swift::gui;
+using namespace swift::misc;
+using namespace swift::misc::math;
+using namespace swift::misc::simulation;
+
+namespace swiftcfg
+{
+    CConfigWizard::CConfigWizard(QWidget *parent) : QWizard(parent), ui(new Ui::CConfigWizard)
+    {
+        ui->setupUi(this);
+        this->setWindowFlags(windowFlags() | Qt::CustomizeWindowHint | Qt::WindowMinimizeButtonHint |
+                             Qt::WindowMaximizeButtonHint | Qt::WindowCloseButtonHint);
+
+        ui->wp_CopyModels->setConfigComponent(ui->comp_CopyModels);
+        ui->wp_CopySettingsAndCaches->setConfigComponent(ui->comp_CopySettingsAndCachesComponent);
+        ui->wp_Simulator->setConfigComponent(ui->comp_Simulator);
+        ui->wp_SimulatorSetup->setConfigComponent(ui->comp_SimulatorSetup);
+        ui->wp_SimulatorSpecific->setConfigComponent(ui->comp_InstallXSwiftBus, ui->comp_InstallFsxTerrainProbe);
+        ui->wp_DataLoad->setConfigComponent(ui->comp_DataLoad);
+        ui->wp_Hotkeys->setConfigComponent(ui->comp_Hotkeys);
+        ui->comp_Hotkeys->registerDummyPttEntry();
+
+        // Data is loaded in the background, so the data-load page must not be part of the visible flow.
+        this->setStartId(Welcome);
+
+        ui->tb_SimulatorSpecific->setCurrentWidget(ui->comp_InstallXSwiftBus);
+
+        // Qt's internal title/subtitle QLabels have no objectName, so stylesheets and findChild() both
+        // miss them. Switch to rich-text titles so inline HTML font sizing is actually honored.
+        this->setTitleFormat(Qt::RichText);
+        this->setSubTitleFormat(Qt::RichText);
+        for (int id : this->pageIds())
+        {
+            QWizardPage *p = this->page(id);
+            if (!p) { continue; }
+            p->setTitle(QStringLiteral("<span style=\"font-size:14pt; font-weight:700;\">%1</span>")
+                            .arg(p->title().toHtmlEscaped()));
+            p->setSubTitle(QStringLiteral("<span style=\"font-size:9pt; font-weight:400;\">%1</span>")
+                               .arg(p->subTitle().toHtmlEscaped()));
+        }
+
+        // Silently trigger background data loading - no page visit needed
+        QTimer::singleShot(500, this, [this] { ui->comp_DataLoad->loadAllFromShared(); });
+
+        connect(this, &QWizard::currentIdChanged, this, &CConfigWizard::wizardCurrentIdChanged);
+        connect(this, &QWizard::rejected, this, &CConfigWizard::ended);
+        connect(this, &QWizard::accepted, this, &CConfigWizard::ended);
+
+        Q_ASSERT_X(sGui, Q_FUNC_INFO, "missing sGui");
+        const QPointer<CConfigWizard> myself(this);
+        connect(this, &QWizard::helpRequested, sGui, [=] {
+            if (!myself) { return; }
+            if (!sGui || sGui->isShuttingDown()) { return; }
+            sGui->showHelp("install");
+        });
+
+        this->setScreenGeometry();
+        CGuiUtility::setWizardButtonWidths(this);
+    }
+
+    CConfigWizard::~CConfigWizard() = default;
+
+    int CConfigWizard::nextId() const
+    {
+        const int id = currentId();
+        const bool hasOtherVersions = CApplicationInfoList::hasOtherSwiftDataDirectories();
+
+        switch (id)
+        {
+        case Welcome:
+            return hasOtherVersions ? CopyModels : Servers;
+
+        case DataLoad:
+            // Should not be reached in normal flow, but handle gracefully
+            return hasOtherVersions ? CopyModels : Servers;
+
+        case CopyModels:
+            return CopySettingsAndCaches;
+
+        case CopySettingsAndCaches:
+            return Servers;
+
+        case FirstModelSet:
+        {
+            // Skip simulator-specific installs when the user does not use X-Plane or FSX/P3D
+            const QStringList enabled = m_enabledSimulators.get();
+            const bool needsPlugin =
+                enabled.contains(CSimulatorPluginInfo::xplanePluginIdentifier()) ||
+                enabled.contains(CSimulatorPluginInfo::fsxPluginIdentifier()) ||
+                enabled.contains(CSimulatorPluginInfo::p3dPluginIdentifier());
+            return needsPlugin ? XSwiftBus : ConfigHotkeys;
+        }
+
+        default:
+            return QWizard::nextId();
+        }
+    }
+
+    void CConfigWizard::wizardCurrentIdChanged(int id)
+    {
+        Q_UNUSED(id);
+        this->setParentOpacity(0.5);
+    }
+
+    void CConfigWizard::ended() { this->setParentOpacity(1.0); }
+
+    void CConfigWizard::setParentOpacity(qreal opacity)
+    {
+        QWidget *parent = this->parentWidget();
+        if (!parent) { return; }
+        if (CMathUtils::epsilonEqual(parent->windowOpacity(), opacity)) { return; }
+        parent->setWindowOpacity(opacity);
+    }
+
+    void CConfigWizard::setScreenGeometry()
+    {
+        if (!sGui) { return; }
+        const QRect g = CGuiApplication::currentScreenGeometry();
+        const int gw = g.width();
+        const int gh = g.height();
+        const int calcW = qRound(gw * 0.8);
+        const int calcH = qRound(gh * 0.9);
+
+        // do not get too huge
+        const int w = qMin(900, calcW);
+        const int h = qMin(750, calcH);
+        this->resize(w, h);
+    }
+} // namespace swiftcfg

@@ -1,0 +1,276 @@
+name: Build
+
+on:
+  push:
+    branches: [main, master]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+env:
+  QT_VERSION: "6.11.0"
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            name: linux
+            conan_profile: third_party/pilotclient/ci/profile_linux
+            conan_compiler_version: "13"
+          - os: windows-2022
+            name: windows
+            conan_profile: third_party/pilotclient/ci/profile_win
+            conan_compiler_version: "194"
+          - os: macos-15
+            name: macos
+            conan_profile: third_party/pilotclient/ci/profile_mac_arm
+            conan_compiler_version: "16"
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          submodules: recursive
+
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ env.QT_VERSION }}
+          modules: qtmultimedia
+
+      - name: Install Linux system dependencies
+        if: matrix.name == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libdbus-1-dev pkg-config ninja-build libfuse2 patchelf desktop-file-utils
+
+      - name: Install Ninja (Windows/macOS)
+        if: matrix.name != 'linux'
+        uses: seanmiddleditch/gha-setup-ninja@master
+
+      - name: Set up MSVC
+        if: matrix.name == 'windows'
+        uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Install Conan
+        run: pip install "conan>=2,<3"
+
+      - name: Conan profile
+        run: conan profile detect --force
+
+      - name: Conan install
+        shell: bash
+        run: |
+          conan install third_party/pilotclient --output-folder=build_conan --deployer=full_deploy \
+            -pr=${{ matrix.conan_profile }} --build=missing -s build_type=RelWithDebInfo \
+            -s compiler.version=${{ matrix.conan_compiler_version }}
+
+      - name: Configure
+        shell: bash
+        run: |
+          cmake -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+            -DCMAKE_TOOLCHAIN_FILE="$GITHUB_WORKSPACE/build_conan/build/RelWithDebInfo/generators/conan_toolchain.cmake"
+
+      - name: Build
+        run: cmake --build build --target swiftconfig release_translations --parallel
+
+      # -----------------------------------------------------------------
+      # Packaging. CSwiftDirectories (misc/swiftdirectories.cpp, linked
+      # unmodified from upstream) hard-requires share/ to sit next to bin/
+      # ("../share" relative to the executable's own directory, or - on
+      # macOS - relative to the directory *containing* the .app bundle).
+      # Get this layout wrong and CSwiftDirectories::shareDirectory() hits
+      # Q_ASSERT_X(false, ...) and DB/model/legal resources fail to load.
+      # We stage that layout ourselves rather than relying on CMake
+      # install() rules, which are pilotclient's own and assume its full
+      # product layout (swiftcore/swiftdata/swiftguistd, crashpad handler
+      # from the private externals repo we don't have, etc) - see the
+      # comment in CMakeLists.txt about SWIFT_VATSIM_SUPPORT for the same
+      # externals-repo issue.
+      # -----------------------------------------------------------------
+
+      - name: Stage dist/bin + dist/share (Linux/macOS)
+        if: matrix.name != 'windows'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist/bin dist/share
+          cp -R build/third_party/pilotclient/out/share/. dist/share/
+
+          if [ "${{ matrix.name }}" = "linux" ]; then
+            mkdir -p dist/bin/translations
+            cp translations/swiftconfig_zh_CN.qm dist/bin/translations/
+            cp build/out/bin/swiftconfig dist/bin/
+            find build/third_party/pilotclient/out/lib -name "*.so*" -exec cp -P {} dist/bin/ \;
+          else
+            cp -R build/out/bin/swiftconfig.app dist/bin/swiftconfig.app
+            mkdir -p dist/bin/swiftconfig.app/Contents/MacOS/translations
+            cp translations/swiftconfig_zh_CN.qm dist/bin/swiftconfig.app/Contents/MacOS/translations/
+            find build/third_party/pilotclient/out/lib -name "*.dylib" -exec cp -P {} dist/bin/swiftconfig.app/Contents/MacOS/ \;
+          fi
+
+          # Runtime shared deps conan resolved for pilotclient (opus, libsodium; dbus on non-Linux).
+          # Locate by filename rather than assuming conan's exact <pkg>/<version>/<build_type>/<arch>
+          # folder naming, which is not something this was verified against a real conan run.
+          if [ "${{ matrix.name }}" = "linux" ]; then
+            find build_conan/full_deploy \( -name "libopus.so*" -o -name "libsodium.so*" \) \
+              -exec cp -P {} dist/bin/ \;
+          else
+            find build_conan/full_deploy \
+              \( -name "libopus*.dylib" -o -name "libsodium*.dylib" -o -name "libdbus*.dylib" \) \
+              -exec cp -P {} dist/bin/swiftconfig.app/Contents/MacOS/ \;
+          fi
+
+          test -f dist/share/shared/bootstrap/bootstrap.json
+          test -d dist/share/qss
+          test -d dist/share/sounds
+          if [ "${{ matrix.name }}" = "linux" ]; then
+            test -x dist/bin/swiftconfig
+            test -f dist/bin/translations/swiftconfig_zh_CN.qm
+          else
+            test -x dist/bin/swiftconfig.app/Contents/MacOS/swiftconfig
+            test -f dist/bin/swiftconfig.app/Contents/MacOS/translations/swiftconfig_zh_CN.qm
+          fi
+
+      - name: Stage dist\bin + dist\share (Windows)
+        if: matrix.name == 'windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist\bin\translations | Out-Null
+          Copy-Item -Recurse -Force build\third_party\pilotclient\out\share dist\share
+          Copy-Item build\out\bin\swiftconfig.exe dist\bin\
+          Get-ChildItem build\third_party\pilotclient\out\bin\*.dll | Copy-Item -Destination dist\bin\
+          Copy-Item translations\swiftconfig_zh_CN.qm dist\bin\translations\
+          Get-ChildItem -Recurse build_conan\full_deploy -Include opus.dll,libsodium.dll,dbus-1-3.dll |
+            ForEach-Object { Copy-Item $_.FullName dist\bin\ }
+          if (-not (Test-Path dist\bin\swiftconfig.exe) -or
+              -not (Test-Path dist\share\shared\bootstrap\bootstrap.json) -or
+              -not (Test-Path dist\share\qss) -or
+              -not (Test-Path dist\share\sounds) -or
+              -not (Test-Path dist\bin\translations\swiftconfig_zh_CN.qm)) {
+            throw "Staged package is missing runtime resources"
+          }
+
+      - name: Deploy Qt (windeployqt)
+        if: matrix.name == 'windows'
+        shell: pwsh
+        run: |
+          & "$env:QT_ROOT_DIR\bin\windeployqt.exe" dist\bin\swiftconfig.exe
+
+      - name: Deploy Qt (macdeployqt)
+        if: matrix.name == 'macos'
+        run: |
+          "$QT_ROOT_DIR/bin/macdeployqt" dist/bin/swiftconfig.app
+
+      - name: Build AppImage (Linux)
+        if: matrix.name == 'linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          wget -q -O linuxdeploy https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage
+          wget -q -O linuxdeploy-plugin-qt https://github.com/linuxdeploy/linuxdeploy-plugin-qt/releases/download/continuous/linuxdeploy-plugin-qt-x86_64.AppImage
+          chmod +x linuxdeploy linuxdeploy-plugin-qt
+
+          mkdir -p AppDir/usr/bin AppDir/usr/share/icons/hicolor/256x256/apps AppDir/usr/share/applications
+          cp -R dist/bin/. AppDir/usr/bin/
+          cp -R dist/share/. AppDir/usr/share/
+          cp third_party/pilotclient/src/misc/icons/own/swift3D/sw3DTransparent-256.png \
+            AppDir/usr/share/icons/hicolor/256x256/apps/swiftconfig.png
+
+          cat > AppDir/usr/share/applications/swiftconfig.desktop <<'EOF'
+          [Desktop Entry]
+          Type=Application
+          Name=swift Configurator
+          Comment=Configuration wizard for an existing swift pilot client installation
+          Exec=swiftconfig
+          Icon=swiftconfig
+          Categories=Utility;
+          Terminal=false
+          EOF
+
+          qmake="$QT_ROOT_DIR/bin/qmake"
+          if [ ! -x "$qmake" ]; then
+            qmake="$QT_ROOT_DIR/bin/qmake6"
+          fi
+          test -x "$qmake"
+          export QMAKE="$qmake"
+          export LD_LIBRARY_PATH="${{ github.workspace }}/dist/bin:${LD_LIBRARY_PATH:-}"
+          ./linuxdeploy --appimage-extract-and-run \
+            --appdir AppDir \
+            --executable AppDir/usr/bin/swiftconfig \
+            --desktop-file AppDir/usr/share/applications/swiftconfig.desktop \
+            --icon-file AppDir/usr/share/icons/hicolor/256x256/apps/swiftconfig.png \
+            --plugin qt \
+            --output appimage
+
+          mkdir -p out
+          appimage=$(find . -maxdepth 1 -type f -name '*.AppImage' -print -quit)
+          test -n "$appimage"
+          mv "$appimage" out/swiftconfig-linux-x86_64.AppImage
+
+      - name: Zip (Windows)
+        if: matrix.name == 'windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path out | Out-Null
+          Compress-Archive -Path dist\* -DestinationPath out\swiftconfig-windows-x64.zip
+
+      - name: Zip (macOS)
+        if: matrix.name == 'macos'
+        run: |
+          mkdir -p out
+          # CSwiftDirectories treats the directory containing the .app as bin,
+          # then resolves ../share from there.
+          (cd dist && zip -r ../out/swiftconfig-macos-arm64.zip bin share)
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: swiftconfig-${{ matrix.name }}
+          path: out/*
+          if-no-files-found: error
+
+  publish-latest:
+    if: (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master') && github.event_name == 'push'
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - name: Publish rolling "latest" release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: "Latest"
+          prerelease: true
+          make_latest: false
+          body: Automatically rebuilt from the latest push to `${{ github.ref_name }}`. Not a stable release - see tagged releases for those.
+          files: artifacts/*
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - name: Create release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: artifacts/*
+          generate_release_notes: true
