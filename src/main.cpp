@@ -66,8 +66,7 @@ namespace
         }
 
         const QVersionNumber targetVersion = QVersionNumber::fromString(info.getVersionString());
-        const QVersionNumber ourVersion(CBuildConfig::versionMajor(), CBuildConfig::versionMinor(),
-                                        CBuildConfig::versionRevision());
+        const QVersionNumber ourVersion = CBuildConfig::getVersion();
         if (targetVersion.isNull()) { return true; }
 
         if (targetVersion.majorVersion() != ourVersion.majorVersion() ||

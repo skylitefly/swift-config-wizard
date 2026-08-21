@@ -322,7 +322,7 @@ namespace swiftcfg::pages
         user.setId(m_pilotIdEdit->text().trimmed());
         user.setPassword(m_passwordEdit->text());
         user.setRealName(m_realNameEdit->text().trimmed());
-        user.setHomeBase(CAirportIcaoCode(m_homeBaseEdit->text().trimmed().toUpper()));
+        user.setHomeBase(swift::misc::aviation::CAirportIcaoCode(m_homeBaseEdit->text().trimmed().toUpper()));
         server.setUser(user);
 
         CFsdSetup fsd = server.getFsdSetup();
