@@ -24,6 +24,7 @@ using namespace swift::misc::network;
 using namespace swift::misc::network::data;
 using namespace swift::misc::network::settings;
 using namespace swift::misc::settings;
+using namespace swift::misc::input;
 using namespace swift::misc::simulation::settings;
 using namespace swift::core::audio;
 using namespace swift::core::application;
